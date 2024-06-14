@@ -12,10 +12,17 @@ endif()
 project ("FaceReconstruction")
 
 # Add source to this project's executable.
-add_executable (FaceReconstruction "FaceReconstruction.cpp" "FaceReconstruction.h"  "HA_Functions.h")
+add_executable (FaceReconstruction "FaceReconstruction.cpp" "FaceReconstruction.h"  "HA_Functions.h" "SimpleMesh.h" "Eigen.h" "Volume.cpp" "Volume.h")
 
 if (CMAKE_VERSION VERSION_GREATER 3.12)
   set_property(TARGET FaceReconstruction PROPERTY CXX_STANDARD 20)
 endif()
+
+# Options
+set(LIBRARY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../Libs CACHE PATH "Path to lib folder")
+set(Eigen3_DIR ${LIBRARY_DIR}/Eigen/share/eigen3/cmake CACHE PATH "Path to installed Eigen")
+
+#set c++ flags
+find_package(Eigen3 REQUIRED)
 
 # TODO: Add tests and install targets if needed.
