@@ -3,24 +3,16 @@
 #
 cmake_minimum_required (VERSION 3.8)
 
-# Enable Hot Reload for MSVC compilers if supported.
-if (POLICY CMP0141)
-  cmake_policy(SET CMP0141 NEW)
-  set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<IF:$<AND:$<C_COMPILER_ID:MSVC>,$<CXX_COMPILER_ID:MSVC>>,$<$<CONFIG:Debug,RelWithDebInfo>:EditAndContinue>,$<$<CONFIG:Debug,RelWithDebInfo>:ProgramDatabase>>")
-endif()
+set(CMAKE_CONFIGURATION_TYPES Debug Release CACHE TYPE INTERNAL FORCE)
 
-project ("FaceReconstruction")
-
-
-if (CMAKE_VERSION VERSION_GREATER 3.12)
-  set_property(TARGET FaceReconstruction PROPERTY CXX_STANDARD 20)
-endif()
+project (FaceReconstruction)
 
 # Options
 set(LIBRARY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../Libs CACHE PATH "Path to lib folder")
 set(Eigen3_DIR ${LIBRARY_DIR}/Eigen/share/eigen3/cmake CACHE PATH "Path to installed Eigen")
 
 #set c++ flags
+set(CMAKE_CXX_STANDARD 14)
 find_package(Eigen3 REQUIRED)
 
 # Define header and source files
@@ -28,13 +20,20 @@ set(HEADERS
     Eigen.h
     SimpleMesh.h
     Volume.h
+    Rasterization.h
+    FaceReconstruction.h
 )
 
 set(SOURCES
     FaceReconstruction.cpp
+    Volume.cpp
 )
 
-add_executable(exercise_3 ${HEADERS} ${SOURCES})
+
+add_executable(FaceReconstruction ${HEADERS} ${SOURCES})
 target_link_libraries(FaceReconstruction Eigen3::Eigen)
 
 # TODO: Add tests and install targets if needed.
+# Visual Studio properties
+set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT FaceReconstruction)
+set_property(TARGET FaceReconstruction PROPERTY VS_DEBUGGER_WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/)
