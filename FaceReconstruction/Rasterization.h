@@ -16,4 +16,31 @@ public:
 private:
 	SimpleMesh mesh;
 	const std::string path;
+	Projector projector;
+};
+
+
+class Projector {
+public:
+	Projector(float _w, float _h, float _cx, float _cy) : w(_w), h(_h), cx(_cx), cy(_cy){}
+
+	Vector2f perspectiveProject(Vector3f point) {
+		Matrix3f im = getIntrinsicsMatrix();
+		Vector3f vdot = im * point;
+		Vector2f result;
+		result << vdot.x() / vdot.z(), vdot.y() / vdot.z();
+		return result;
+	}
+
+private:
+	Matrix3f getIntrinsicsMatrix() {
+		Matrix3f result;
+		result << (f * w) / W, 0, cx, 0, (f * h) / H, cy, 0, 0, 1;
+		return result;
+	}
+
+	float f = 4.1;
+	float W = 4.54;
+	float H = 3.42;
+	float w, h, cx, cy;
 };

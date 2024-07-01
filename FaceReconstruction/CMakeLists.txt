@@ -11,6 +11,17 @@ project (FaceReconstruction)
 set(LIBRARY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../Libs CACHE PATH "Path to lib folder")
 set(Eigen3_DIR ${LIBRARY_DIR}/Eigen/share/eigen3/cmake CACHE PATH "Path to installed Eigen")
 
+# Use pre-compiled libraries on Windows
+if(WIN32)
+    if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        set(FreeImage_INCLUDE_DIR ${LIBRARY_DIR}/FreeImage-3.18.0/Dist/x64/ CACHE PATH "Path to FreeImage header file")
+        set(FreeImage_LIBRARY_DIR ${LIBRARY_DIR}/FreeImage-3.18.0/Dist/x64/ CACHE PATH "Path to FreeImage .lib/.dll folder")
+    elseif(CMAKE_SIZEOF_VOID_P EQUAL 4)
+        set(FreeImage_INCLUDE_DIR ${LIBRARY_DIR}/FreeImage-3.18.0/Dist/x32/ CACHE PATH "Path to FreeImage header file")
+        set(FreeImage_LIBRARY_DIR ${LIBRARY_DIR}/FreeImage-3.18.0/Dist/x32/ CACHE PATH "Path to FreeImage .lib/.dll folder")
+    endif()
+endif(WIN32)
+
 #set c++ flags
 set(CMAKE_CXX_STANDARD 14)
 find_package(Eigen3 REQUIRED)
@@ -22,16 +33,19 @@ set(HEADERS
     Volume.h
     Rasterization.h
     FaceReconstruction.h
+    FreeImageHelper.h
 )
 
 set(SOURCES
     FaceReconstruction.cpp
     Volume.cpp
+    FreeImageHelper.cpp
 )
 
-
+link_directories(${FreeImage_LIBRARY_DIR})
 add_executable(FaceReconstruction ${HEADERS} ${SOURCES})
-target_link_libraries(FaceReconstruction Eigen3::Eigen)
+target_include_directories(FaceReconstruction PUBLIC ${EIGEN3_INCLUDE_DIR} ${FreeImage_INCLUDE_DIR})
+target_link_libraries(FaceReconstruction Eigen3::Eigen freeimage)
 
 # TODO: Add tests and install targets if needed.
 # Visual Studio properties
