@@ -18,6 +18,7 @@ public:
         Eigen::VectorXd color_mean;
         Eigen::MatrixXd color_basis;
         Eigen::VectorXd color_var;
+        
 
     ParametricModel(const std::string& f) {     // Constructor
 
@@ -63,36 +64,57 @@ public:
         const Eigen::Matrix<T, Eigen::Dynamic, 1>& shape,
         const Eigen::Matrix<T, Eigen::Dynamic, 1>& expression,
         const Eigen::Matrix<T, Eigen::Dynamic, 1>& color) const {
-            
+        
+        Eigen::Matrix<T, Eigen::Dynamic, 1> shape_mean_ = shape_mean.template cast<T>();
+        Eigen::Matrix<T, Eigen::Dynamic, 1> expression_mean_ = expression_mean.template cast<T>();
         Eigen::Matrix<T, Eigen::Dynamic, 1> color_mean_ = color_mean.template cast<T>();
-        std::cout << "::::::::::::::::" << std::endl;
-
+        
         Eigen::Matrix<T, Eigen::Dynamic, 1> structure = shape_mean_ + shape_basis*shape;
-        std::cout << "!!!!!!!!!!!!!!!!!" << std::endl;
-
-        structure += expression_mean + expression_basis*expression;
+        structure += expression_mean_ + expression_basis*expression;
+        
         Eigen::Matrix<T, Eigen::Dynamic, 1> texture = color_mean_ + color_basis.template cast<T>()* color;
+        
         return std::make_pair(structure,  texture);
     }
 
     template <typename T>
-    std::pair<Eigen::Matrix<double, Eigen::Dynamic, 1>, Eigen::Matrix<T, Eigen::Dynamic, 1>> get_face(
-        const Eigen::Matrix<double, 199, 1>& shape,
-        const Eigen::Matrix<double, 100, 1>& expression,
-        const Eigen::Matrix<T, Eigen::Dynamic, 1>& color) const {
+    std::pair<Eigen::Matrix<T, Eigen::Dynamic, 1>, Eigen::Matrix<T, Eigen::Dynamic, 1>> get_face(
+        const Eigen::Matrix<T, 199, 1>& shape,
+        const Eigen::Matrix<T, 100, 1>& expression,
+        const Eigen::Matrix<T, 199, 1>& color) const {
             
         Eigen::Matrix<T, Eigen::Dynamic, 1> shape_mean_ = shape_mean.template cast<T>();
         Eigen::Matrix<T, Eigen::Dynamic, 1> expression_mean_ = expression_mean.template cast<T>();
         Eigen::Matrix<T, Eigen::Dynamic, 1> color_mean_ = color_mean.template cast<T>();
-        std::cout << shape_basis.template cast<T>().rows() << " " << shape_basis.template cast<T>().cols() << std::endl;
 
-        Eigen::Matrix<double, Eigen::Dynamic, 1> structure = shape_mean + shape_basis.template cast<T>()*shape;
-        std::cout << "+++++++++++++++++" << std::endl;
-
+        Eigen::Matrix<T, Eigen::Dynamic, 1> structure = shape_mean + shape_basis.template cast<T>()*shape;
         structure += expression_mean_ + expression_basis.template cast<T>()*expression;
+       
         Eigen::Matrix<T, Eigen::Dynamic, 1> texture = color_mean_ + color_basis.template cast<T>()* color;
+        
         return std::make_pair(structure,  texture);
     }
+
+    template <typename T>
+    std::pair<Eigen::Matrix<T, Eigen::Dynamic, 1>, Eigen::Matrix<T, Eigen::Dynamic, 1>> get_face_point(
+        const Eigen::Matrix<T, Eigen::Dynamic, 1>& shape,
+        const Eigen::Matrix<T, Eigen::Dynamic, 1>& expression,
+        const Eigen::Matrix<T, Eigen::Dynamic, 1>& color,
+        const int& point) const {
+
+        Eigen::Matrix<T, Eigen::Dynamic, 1> shape_mean_ = (shape_mean.segment(point*3, 3)).template cast<T>();
+        Eigen::Matrix<T, Eigen::Dynamic, 1> expression_mean_ = expression_mean.segment(point*3, 3).template cast<T>();
+        Eigen::Matrix<T, Eigen::Dynamic, 1> color_mean_ = color_mean.segment(point*3, 3).template cast<T>();
+
+        Eigen::Matrix<T, Eigen::Dynamic, 1> loc = shape_mean_ + shape_basis.block(point*3, 0, 3, 199).template cast<T>()*shape;
+
+        loc += expression_mean_ + expression_basis.block(
+            point*3, 0, 3, 100).template cast<T>()*expression;
+        Eigen::Matrix<T, Eigen::Dynamic, 1> clr = color_mean_ + color_basis.block(point*3, 0, 3, 199).template cast<T>()* color;
+        return std::make_pair(loc,  clr);
+    }
+
+
 
    
 private:
@@ -105,51 +127,39 @@ private:
         DataType datatype = mean_dataset.getDataType();
         DataSpace dataspace = mean_dataset.getSpace();
 
-        // Get the number of dimensions in the dataspace
         int rank = dataspace.getSimpleExtentNdims();
 
-        // Get the size of each dimension
         std::vector<hsize_t> mean_dims(rank);
         dataspace.getSimpleExtentDims(mean_dims.data());
 
-        // Allocate memory for the data based on the dataspace
         std::vector<double> *data_mean = new std::vector<double>(mean_dims[0]);
 
-        // Read the data from the dataset into the allocated memory
         mean_dataset.read(data_mean->data(), PredType::NATIVE_DOUBLE, dataspace, dataspace);
 
         datatype = pcaBasis.getDataType();
         dataspace = pcaBasis.getSpace();
 
-        // Get the number of dimensions in the dataspace
         rank = dataspace.getSimpleExtentNdims();
 
-        // Get the size of each dimension
         std::vector<hsize_t> pcaBasis_dims(rank);
         dataspace.getSimpleExtentDims(pcaBasis_dims.data());
 
-        // Allocate memory for the data based on the dataspace
         std::vector<double> *data_pcaBasis = new std::vector<double>(pcaBasis_dims[0]*pcaBasis_dims[1]);
 
-        // Read the data from the dataset into the allocated memory
         pcaBasis.read(data_pcaBasis->data(), PredType::NATIVE_DOUBLE, dataspace, dataspace);
         std::cout << " " << data_pcaBasis->size() << std::endl;
 
         datatype = pcaVariance.getDataType();
         dataspace = pcaVariance.getSpace();
 
-        // Get the number of dimensions in the dataspace
         rank = dataspace.getSimpleExtentNdims();
 
-        // Get the size of each dimension
         std::vector<hsize_t> pcaVariance_dims(rank);
 
         dataspace.getSimpleExtentDims(pcaVariance_dims.data());
 
-        // Allocate memory for the data based on the dataspace
         std::vector<double> *data_pcaVariance = new std::vector<double>(pcaVariance_dims[0]);
 
-        // Read the data from the dataset into the allocated memory
         pcaVariance.read((*data_pcaVariance).data(), PredType::NATIVE_DOUBLE, dataspace, dataspace);
 
         mean = Eigen::Map<const Eigen::Matrix<double, Eigen::Dynamic, 1>>(data_mean->data(), data_mean->size());
